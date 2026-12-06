@@ -1,0 +1,8 @@
+name = "mendels-pea-tycoon"
+compatibility_date = "2026-11-01"
+# mendelspeatycoon.com points at this Worker; the first deploy creates the DNS record and certificate
+routes = [{ pattern = "mendelspeatycoon.com", custom_domain = true }]
+
+# static site: everything in ./public is served as-is
+[assets]
+directory = "./public"

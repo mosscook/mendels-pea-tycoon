@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mendel's Pea Tycoon</title>
+<style>
+/* VOICE zen garden toy: no words, soft light, slow purposeful motion
+   IDEA a potting bench: wooden seed shelves on the wall, a tilled dirt patch with two planting holes
+   PICTURE the dirt patch itself, where peas hover, plants grow, arc together and a pod opens
+   COLOUR sage wall, warm tilled earth, pine-wood shelves, pea yellow and pea green as the only bright notes
+   TYPE none on screen beyond small badge numerals (system-ui)
+   LAYOUT shelves column left, garden centre, pedigree tree beneath; on a phone the garden leads, shelves then tree */
+:root{color-scheme:light dark;--bg:light-dark(#e9eee1,#121812);--wall:light-dark(#dfe6d4,#182018);--ink:light-dark(#2d3a26,#dfe8d6);--mut:light-dark(#7d8a74,#7f8f78);--wood:light-dark(#c99a63,#7a5634);--wood2:light-dark(#a87542,#5a3d22);--line:light-dark(#9fae92,#4d5d47);--card:light-dark(#f4f6ef,#1b241b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid #e6b422;outline-offset:3px;border-radius:10px}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);height:100%}
+aside{background:var(--wall);overflow-y:auto;overflow-x:hidden;border-right:1px solid color-mix(in srgb,var(--line) 40%,transparent);padding-bottom:20px}
+main{overflow-y:auto;overflow-x:hidden}
+.shelf{position:relative;padding:14px 14px 0;margin:0 0 18px}
+.shelf .peas{display:flex;flex-wrap:wrap;gap:4px 2px;align-items:flex-end;min-height:50px;padding:0 6px 2px}
+.shelf::after{content:"";display:block;height:12px;border-radius:3px;background:linear-gradient(180deg,var(--wood),var(--wood2));box-shadow:0 6px 10px -6px rgba(0,0,0,.45)}
+.starter{position:sticky;top:0;z-index:2;background:var(--wall);padding-top:18px;margin:0;padding-bottom:16px;box-shadow:0 8px 12px -10px rgba(0,0,0,.25)}
+.starter .peas{justify-content:space-around}
+.badge{position:absolute;right:16px;top:8px;font-size:12px;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums}
+.slot{position:relative;width:42px;height:46px;display:grid;place-items:end center;touch-action:none;border-radius:10px}
+.slot .pea{width:38px;height:38px;transition:transform .2s}
+.slot:hover .pea{transform:translateY(-4px)}
+.slot.lift{opacity:.25}
+.slot.incoming{visibility:hidden}
+.starter .slot{width:64px;height:64px}
+.starter .slot .pea{width:52px;height:52px}
+.inf{position:absolute;right:-4px;top:2px;font-size:15px;color:var(--mut);font-style:normal}
+.dimple{width:42px;height:46px;display:grid;place-items:end center}
+.dimple::before{content:"";width:26px;height:6px;border-radius:50%;background:rgba(0,0,0,.12);margin-bottom:2px}
+.gt{display:none;position:absolute;left:0;right:0;bottom:-14px;font-size:11px;font-weight:700;font-style:normal;text-align:center;color:var(--ink)}
+.genes .gt{display:block}
+.genes .shelf .peas{row-gap:16px;padding-bottom:14px}
+.pea{display:block;overflow:visible}
+.stage{position:relative;width:min(100%,calc((100svh - 90px)*1.875));margin:0 auto;aspect-ratio:900/480}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%}
+.hole .ring{opacity:0;transition:opacity .2s}
+.dragging .hole.free .ring{opacity:.7;animation:glow 1.1s ease-in-out infinite alternate}
+.dragging .hole.over .ring{opacity:1;stroke-width:6}
+@keyframes glow{to{opacity:.25}}
+.bob{animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.hp{cursor:pointer}
+#snail .snl{opacity:0;transition:opacity .3s}
+.genes #snail .snl{opacity:1}
+.genes #snail .shell circle{fill:#e6a94f}
+#snail .shell path{transition:opacity .3s}.genes #snail .shell path{opacity:.2}
+#snail:focus{outline:none}#snail:focus-visible .shell circle{stroke:#f2d35b;stroke-width:5}
+#snail .ant{transform-box:fill-box;transform-origin:100% 100%;transition:transform .3s}
+.genes #snail .ant{transform:rotate(14deg)}
+.sg{display:none;font:800 20px system-ui;fill:#fff;paint-order:stroke;stroke:#3a2414;stroke-width:4px}
+.genes .sg{display:inline}
+
+#pod:focus{outline:none}
+.go{position:absolute;left:50%;top:88%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;background:#f7f3e6;box-shadow:0 4px 0 #b9ad8c,0 10px 18px -6px rgba(0,0,0,.35);display:grid;place-items:center;transition:opacity .3s,transform .15s}
+.go:disabled{opacity:.3;cursor:default;box-shadow:0 2px 0 #b9ad8c}
+.go:not(:disabled){animation:ready 1.6s ease-in-out infinite}
+.go:not(:disabled):active{transform:translate(-50%,-46%);box-shadow:0 1px 0 #b9ad8c}
+@keyframes ready{50%{box-shadow:0 4px 0 #b9ad8c,0 0 0 10px rgba(230,180,34,.28)}}
+.reset{position:absolute;right:2%;top:3%;width:48px;height:48px;border-radius:50%;background:color-mix(in srgb,var(--card) 80%,transparent);display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.reset svg{width:24px;height:24px}
+.reset.undo{background:#e6b422}
+.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:20;will-change:transform}
+.ghost .pea{width:100%;height:100%}
+.pedwrap{padding:10px max(2vw,16px) 40px;overflow-x:auto}
+.ped{position:relative;display:inline-flex;gap:70px;align-items:center;min-width:100%;padding:16px 8px}
+.ped>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.col{display:flex;flex-direction:column;gap:22px;position:relative}
+.node{position:relative;background:var(--card);border-radius:16px;padding:10px 12px 12px;box-shadow:0 2px 10px -4px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;gap:6px}
+.node .b{position:absolute;left:-9px;top:-9px;width:22px;height:22px;border-radius:50%;background:var(--wood);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center}
+.par{display:flex;align-items:center;gap:6px}
+.par .x{width:12px;height:12px;position:relative}
+.par .x::before,.par .x::after{content:"";position:absolute;left:5px;top:0;width:2px;height:12px;background:var(--mut);transform:rotate(45deg)}
+.par .x::after{transform:rotate(-45deg)}
+.mp{position:relative;display:inline-block}
+.mp .pea{width:24px;height:24px}
+.mp.used .pea{filter:drop-shadow(0 0 0 #e6b422) drop-shadow(0 0 3px #e6b422)}
+.kids{display:flex;gap:2px;padding:4px 8px;border-radius:999px;background:linear-gradient(180deg,#8cc152,#5f9a2f)}
+.kids .pea{width:22px;height:22px}
+.stem{width:2px;height:10px;background:var(--line)}
+.genes .node{padding-bottom:22px}
+@media(max-width:720px){body{overflow:auto}.app{display:flex;flex-direction:column;height:auto}aside{order:2;max-height:none;overflow:visible;border:0}.starter{position:static}main{display:contents}.stage{order:1;width:100%}.pedwrap{order:3}}
+@media(prefers-reduced-motion:reduce){.bob,.go:not(:disabled),.dragging .hole.free .ring{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="gy" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#f2c93a"/><stop offset="1" stop-color="#c79312"/></radialGradient>
+<radialGradient id="gg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e4f6b0"/><stop offset=".5" stop-color="#93c246"/><stop offset="1" stop-color="#557f1f"/></radialGradient>
+<symbol id="pY" viewBox="0 0 40 40"><ellipse cx="21" cy="36" rx="12" ry="2.6" fill="rgba(0,0,0,.2)"/><circle cx="20" cy="20" r="15.5" fill="url(#gy)" stroke="#a87b0c"/><ellipse cx="14" cy="13" rx="4.5" ry="2.6" fill="#fff" opacity=".65"/></symbol>
+<symbol id="pG" viewBox="0 0 40 40"><ellipse cx="21" cy="36" rx="12" ry="2.6" fill="rgba(0,0,0,.2)"/><circle cx="20" cy="20" r="15.5" fill="url(#gg)" stroke="#4b7419"/><ellipse cx="14" cy="13" rx="4.5" ry="2.6" fill="#fff" opacity=".6"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <aside aria-label="Seed shelves">
+    <div class="shelf starter"><div class="peas">
+      <button class="slot" data-st="Y" aria-label="Yellow pea, endless supply"><svg class="pea" viewBox="0 0 40 40"><use href="#pY"/></svg><i class="inf">∞</i><i class="gt">YY</i></button>
+      <button class="slot" data-st="G" aria-label="Green pea, endless supply"><svg class="pea" viewBox="0 0 40 40"><use href="#pG"/></svg><i class="inf">∞</i><i class="gt">yy</i></button>
+    </div></div>
+    <div id="shelves"></div>
+  </aside>
+  <main>
+    <div class="stage" id="stage">
+      <svg id="scene" viewBox="0 110 900 480" aria-label="Garden">
+        <defs>
+          <radialGradient id="dirt" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#8d5f3e"/><stop offset=".8" stop-color="#6c4429"/><stop offset="1" stop-color="#5a371f"/></radialGradient>
+          <radialGradient id="holeg" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#2a1810"/><stop offset="1" stop-color="#4a2c19"/></radialGradient>
+          <radialGradient id="podin" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#e8f5c4"/><stop offset="1" stop-color="#b9da84"/></radialGradient>
+          <linearGradient id="podsh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6d462"/><stop offset="1" stop-color="#5d952c"/></linearGradient>
+        </defs>
+        <g id="ground"></g>
+        <g id="holes"></g>
+        <g id="snail" role="button" tabindex="0" aria-label="Show allele letters" aria-pressed="false" transform="translate(175 505)" style="cursor:pointer">
+          <rect x="-60" y="-70" width="130" height="95" fill="transparent"/>
+          <ellipse cx="4" cy="14" rx="52" ry="7" fill="rgba(0,0,0,.22)"/>
+          <path d="M-46 12 C-50 -2 -40 -12 -28 -12 L36 -6 C48 -4 56 4 52 12Z" fill="#c9b49a" stroke="#8f7a60" stroke-width="2"/>
+          <g class="ant"><path d="M-40 -8 C-46 -26 -50 -32 -54 -38 M-34 -9 C-34 -28 -36 -36 -38 -44" fill="none" stroke="#8f7a60" stroke-width="2.4" stroke-linecap="round"/><circle cx="-54" cy="-39" r="3.4" fill="#5a4632"/><circle cx="-38" cy="-45" r="3.4" fill="#5a4632"/></g>
+          <circle cx="-40" cy="-2" r="2" fill="#5a4632"/>
+          <g class="shell"><circle cx="10" cy="-26" r="30" fill="#d98a3d" stroke="#9c5a1c" stroke-width="2.5"/><path d="M10 -26 m0 -4 a4 4 0 1 1 -4 4 a8 8 0 1 1 8 8 a13 13 0 1 1 -13 -13 a19 19 0 1 1 19 19 a24 24 0 1 1 -24 -24" fill="none" stroke="#9c5a1c" stroke-width="2.5" stroke-linecap="round"/></g>
+          <g class="snl"><text x="10" y="-20" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="system-ui">Aa</text></g>
+        </g>
+        <g id="plants"></g>
+        <g id="hover"></g>
+        <g id="fx"></g>
+        <g id="pod" style="display:none"></g>
+      </svg>
+      <button class="go" id="go" disabled aria-label="Cross the two peas">
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M9 36 C9 22 14 12 20 8 M31 36 C31 22 26 12 20 8" fill="none" stroke="#4f8a2a" stroke-width="3.2" stroke-linecap="round"/><path d="M11 26 q-7 -2 -8 -8 q7 0 8 8Z M29 26 q7 -2 8 -8 q-7 0 -8 8Z" fill="#7ab648"/><circle cx="20" cy="8" r="4.5" fill="#e6b422"/></svg>
+      </button>
+      <button class="reset" id="reset" aria-label="Start over">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M5 3v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="pedwrap"><div class="ped" id="ped" aria-label="Family tree"></div></div>
+  </main>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const KEY='mendel-pea-tycoon-v1';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const HX=[330,570],HY=420,HOVY=345,PH=250,TH=Math.asin(120/PH)*180/Math.PI;
+let S,ui={busy:false,undo:null,ut:0};
+const S0=()=>({seeds:{},hv:[],holes:[null,null],n:0});
+const kind=g=>g.includes('Y')?'Y':'G';
+const pea=g=>`<svg class="pea" viewBox="0 0 40 40"><use href="#p${kind(g)}"/></svg>`;
+const gtx=g=>`<i class="gt">${g}</i>`;
+const norm=(a,b)=>a<b?a+b:b+a;
+const gam=g=>g[Math.random()<.5?0:1];
+const anim=(el,kf,d,ease='ease-in-out',delay=0)=>el.animate(kf,{duration:RM?1:d,delay:RM?0:delay,easing:ease,fill:'forwards'}).finished;
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.seeds&&v.hv)return v}catch(e){}return null}
+
+// ---------- garden drawing ----------
+{let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+ let g=`<ellipse cx="450" cy="440" rx="420" ry="150" fill="rgba(0,0,0,.12)"/><path d="M50 410 C70 300 260 255 450 255 C650 255 840 300 852 410 C860 520 650 575 450 575 C240 575 40 520 50 410Z" fill="url(#dirt)"/>`;
+ for(let i=0;i<7;i++){const y=300+i*38,w=360-Math.abs(i-3)*40;g+=`<path d="M${450-w} ${y} Q450 ${y-14} ${450+w} ${y}" fill="none" stroke="#5a371f" stroke-width="3" opacity=".35" stroke-linecap="round"/>`}
+ for(let i=0;i<160;i++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd()),x=450+Math.cos(a)*r*370,y=415+Math.sin(a)*r*135;g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1+rnd()*2.6).toFixed(1)}" fill="${rnd()<.5?'#a77a52':'#4e2f1a'}" opacity=".55"/>`}
+ for(let i=0;i<9;i++){const a=Math.PI*(.95+rnd()*1.1)*(i%2?1:-1),x=450+Math.cos(a)*395,y=415+Math.sin(a)*140;g+=`<path d="M${x} ${y} l-6 -18 M${x} ${y} l2 -22 M${x} ${y} l9 -16" stroke="#6f9a3a" stroke-width="3" stroke-linecap="round"/>`}
+ $('#ground').innerHTML=g;
+ $('#holes').innerHTML=HX.map((x,i)=>`<g class="hole" id="h${i}"><ellipse cx="${x}" cy="${HY+4}" rx="62" ry="22" fill="#a77a52" opacity=".5"/><ellipse cx="${x}" cy="${HY}" rx="54" ry="18" fill="url(#holeg)"/><ellipse class="ring" cx="${x}" cy="${HY}" rx="66" ry="26" fill="none" stroke="#f2d35b" stroke-width="4"/><rect class="hz" x="${x-110}" y="${HOVY-110}" width="220" height="${HY-HOVY+150}" fill="transparent"/></g>`).join('');
+ const plant=(i)=>`<g id="pl${i}" style="display:none;transform:translate(${HX[i]}px,${HY}px)"><path class="stem" d="M0 0 C-16 -70 16 -160 0 -${PH}" fill="none" stroke="#4f8a2a" stroke-width="8" stroke-linecap="round"/>${[[-70,1],[-120,-1],[-175,1]].map(([y,s],k)=>`<g class="lf" style="transform:translate(0px,${y}px) scale(0)"><path d="M0 0 C${18*s} -24 ${52*s} -20 ${64*s} -2 C${48*s} 12 ${20*s} 14 0 0Z" fill="#79b545"/><path d="M0 0 C${-14*s} -16 ${-38*s} -14 ${-46*s} -2 C${-34*s} 8 ${-14*s} 10 0 0Z" fill="#5f9a33"/></g>`).join('')}<g class="fl" style="transform:translate(0px,-${PH}px) scale(0)">${[0,72,144,216,288].map(a=>`<ellipse rx="9" ry="15" cy="-10" fill="#f8f1fb" stroke="#d9c4e2" transform="rotate(${a})"/>`).join('')}<circle r="6" fill="#e6b422"/></g></g>`;
+ $('#plants').innerHTML=plant(0)+plant(1);
+}
+
+// ---------- rendering ----------
+function rGarden(){
+  $('#hover').innerHTML=S.holes.map((id,i)=>{if(!id)return'';const g=S.seeds[id].g;return `<g transform="translate(${HX[i]} ${HOVY})"><ellipse cx="0" cy="${HY-HOVY+2}" rx="26" ry="7" fill="rgba(0,0,0,.28)"/><g id="hp${i}" class="hp" data-hole="${i}" role="button" aria-label="Take the pea back" tabindex="0"><g class="bob"><use href="#p${kind(g)}" x="-36" y="-36" width="72" height="72"/><text class="sg" y="58" text-anchor="middle">${g}</text></g></g></g>`}).join('');
+  S.holes.forEach((id,i)=>$('#h'+i).classList.toggle('free',!id));
+  $('#go').disabled=ui.busy||!(S.holes[0]&&S.holes[1]);
+}
+function rShelves(incoming){
+  $('#shelves').innerHTML=S.hv.slice().reverse().map(h=>`<div class="shelf"><span class="badge">${h.no}</span><div class="peas">${h.kids.map(id=>{const s=S.seeds[id],gone=s.used||S.holes.includes(id);return gone?'<span class="dimple"></span>':`<button class="slot ${incoming===h.no?'incoming':''}" data-id="${id}" aria-label="${kind(s.g)==='Y'?'Yellow':'Green'} pea">${pea(s.g)}${gtx(s.g)}</button>`}).join('')}</div></div>`).join('');
+}
+const depth={};
+function dOf(id){const s=S.seeds[id];return s.gen?depth[s.gen]:0}
+function rPed(){
+  S.hv.forEach(h=>depth[h.no]=1+Math.max(dOf(h.a),dOf(h.b)));
+  const cols=[[]];S.hv.forEach(h=>{(cols[depth[h.no]]=cols[depth[h.no]]||[]).push(h)});
+  const used=id=>S.seeds[id].used;
+  let html=`<svg id="edges"></svg><div class="col"><div class="node"><div class="par"><span class="mp" data-sp="Y">${pea('YY')}${gtx('YY')}</span><span class="mp" data-sp="G">${pea('yy')}${gtx('yy')}</span></div></div></div>`;
+  for(let d=1;d<cols.length;d++)if(cols[d])html+=`<div class="col">${cols[d].map(h=>`<div class="node"><span class="b">${h.no}</span><div class="par"><span class="mp" data-pp="${h.no}-0">${pea(S.seeds[h.a].g)}${gtx(S.seeds[h.a].g)}</span><span class="x"></span><span class="mp" data-pp="${h.no}-1">${pea(S.seeds[h.b].g)}${gtx(S.seeds[h.b].g)}</span></div><span class="stem"></span><div class="kids">${h.kids.map(id=>`<span class="mp ${used(id)?'used':''}" data-k="${id}">${pea(S.seeds[id].g)}${gtx(S.seeds[id].g)}</span>`).join('')}</div></div>`).join('')}</div>`;
+  $('#ped').innerHTML=html;drawEdges();
+}
+function drawEdges(){
+  const box=$('#ped'),sv=$('#edges');if(!sv)return;const R=box.getBoundingClientRect();
+  const c=el=>{const r=el.getBoundingClientRect();return{x:r.left+r.width/2-R.left,y:r.top+r.height/2-R.top,w:r.width,h:r.height}};
+  let p='';
+  S.hv.forEach(h=>[h.a,h.b].forEach((id,j)=>{const s=S.seeds[id];const src=s.gen?box.querySelector(`[data-k="${id}"]`):box.querySelector(`[data-sp="${s.st}"]`);const dst=box.querySelector(`[data-pp="${h.no}-${j}"]`);if(!src||!dst)return;
+    const a=c(src),b=c(dst),sx=a.x,sy=a.y+a.h/2,tx=b.x-b.w/2,ty=b.y;
+    p+=`<path d="M${sx} ${sy} C${sx} ${sy+40} ${tx-40} ${ty} ${tx} ${ty}" fill="none" stroke="${s.gen?'#c9a24a':'#9fae92'}" stroke-width="2" stroke-dasharray="${s.gen?'':'4 4'}" opacity=".85"/>`}));
+  sv.innerHTML=p;
+}
+const pedRO=new ResizeObserver(()=>drawEdges());pedRO.observe($('#ped'));
+function render(){rGarden();rShelves();rPed()}
+
+// ---------- placing peas ----------
+function takeId(btn){
+  if(btn.dataset.id)return btn.dataset.id;
+  const st=btn.dataset.st,id='s'+(++S.n);S.seeds[id]={id,g:st==='Y'?'YY':'yy',gen:0,st};return id;
+}
+function release(id){const s=S.seeds[id];if(s&&s.gen===0&&!s.used)delete S.seeds[id]}
+function put(btn,i){
+  const id=takeId(btn);
+  if(S.holes[i])release(S.holes[i]);
+  S.holes[i]=id;save();rGarden();rShelves();
+  const hp=$('#hp'+i);if(hp)anim(hp,[{transform:'translateY(-60px) scale(1.25)',opacity:.4},{transform:'none',opacity:1}],420,'cubic-bezier(.3,1.5,.5,1)');
+}
+function hit(x,y){for(let i=0;i<2;i++){const r=$('#h'+i+' .hz').getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return i}return -1}
+let drag=null;
+document.addEventListener('pointerdown',e=>{
+  if(ui.busy)return;const b=e.target.closest('.slot');if(!b)return;
+  e.preventDefault();drag={b,x:e.clientX,y:e.clientY,on:false,t:-1};
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.on){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;drag.on=true;
+    const r=drag.b.querySelector('.pea').getBoundingClientRect(),sz=Math.max(r.width,56);
+    const gh=document.createElement('div');gh.className='ghost';gh.style.width=gh.style.height=sz+'px';gh.innerHTML=drag.b.querySelector('.pea').outerHTML;document.body.appendChild(gh);drag.gh=gh;drag.sz=sz;
+    if(!drag.b.dataset.st)drag.b.classList.add('lift');$('#stage').classList.add('dragging')}
+  drag.gh.style.transform=`translate(${e.clientX-drag.sz/2}px,${e.clientY-drag.sz/2}px) scale(1.1)`;
+  const t=hit(e.clientX,e.clientY);if(t!==drag.t){if(drag.t>=0)$('#h'+drag.t).classList.remove('over');if(t>=0)$('#h'+t).classList.add('over');drag.t=t}
+});
+document.addEventListener('pointerup',e=>{
+  if(!drag)return;const d=drag;drag=null;
+  $('#stage').classList.remove('dragging');document.querySelectorAll('.hole.over').forEach(h=>h.classList.remove('over'));
+  if(!d.on){const i=S.holes[0]?S.holes[1]?-1:1:0;if(i>=0)put(d.b,i);return}
+  if(d.t>=0){d.gh.remove();put(d.b,d.t);return}
+  const r=d.b.querySelector('.pea').getBoundingClientRect();
+  d.gh.animate([{transform:d.gh.style.transform},{transform:`translate(${r.left+r.width/2-d.sz/2}px,${r.top+r.height/2-d.sz/2}px) scale(.7)`}],{duration:RM?1:260,easing:'ease-out'}).finished.then(()=>{d.gh.remove();d.b.classList.remove('lift')});
+});
+document.addEventListener('pointercancel',()=>{if(drag){drag.gh&&drag.gh.remove();drag.b.classList.remove('lift');drag=null;$('#stage').classList.remove('dragging')}});
+function unplace(i){if(ui.busy||!S.holes[i])return;release(S.holes[i]);S.holes[i]=null;save();rGarden();rShelves()}
+$('#hover').addEventListener('click',e=>{const h=e.target.closest('[data-hole]');if(h)unplace(+h.dataset.hole)});
+$('#hover').addEventListener('keydown',e=>{const h=e.target.closest('[data-hole]');if(h&&(e.key==='Enter'||e.key===' ')){e.preventDefault();unplace(+h.dataset.hole)}});
+function genes(){const on=document.body.classList.toggle('genes');const sn=$('#snail');sn.setAttribute('aria-pressed',on);sn.querySelector('.shell').animate([{transform:'rotate(0)'},{transform:'rotate(-8deg)'},{transform:'rotate(6deg)'},{transform:'rotate(0)'}],{duration:RM?1:450});drawEdges();try{localStorage.setItem(KEY+'-g',on?'1':'')}catch(e){}}
+$('#snail').addEventListener('click',genes);
+$('#snail').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();genes()}});
+document.addEventListener('keydown',e=>{if(e.key==='g'&&!e.metaKey&&!e.ctrlKey&&!e.target.closest('#snail'))genes()});
+try{if(localStorage.getItem(KEY+'-g')){document.body.classList.add('genes');$('#snail').setAttribute('aria-pressed','true')}}catch(e){}
+
+// ---------- the cross ----------
+function podMarkup(kids){
+  const n=kids.length,h=n*21+26;
+  const lens=`M${-h} 0 C${-h*.7} -46 ${h*.7} -46 ${h} 0 C${h*.7} 46 ${-h*.7} 46 ${-h} 0Z`;
+  return {h,svg:`<g id="podIn"><path d="M${-h} 0 c-18 -6 -26 -22 -16 -38" fill="none" stroke="#4f8a2a" stroke-width="5" stroke-linecap="round"/><path d="${lens}" fill="url(#podsh)"/><path d="M${-h+10} 0 C${-h*.65} -32 ${h*.65} -32 ${h-10} 0 C${h*.65} 32 ${-h*.65} 32 ${-h+10} 0Z" fill="url(#podin)"/>${kids.map((id,i)=>`<g class="ps" data-id="${id}" transform="translate(${-h+29+i*42} 0)"><use href="#p${kind(S.seeds[id].g)}" x="-20" y="-20" width="40" height="40"/><text class="sg" y="38" text-anchor="middle" style="font-size:15px">${S.seeds[id].g}</text></g>`).join('')}<path id="lidT" d="M${-h} 0 C${-h*.7} -46 ${h*.7} -46 ${h} 0 C${h*.5} 6 ${-h*.5} 6 ${-h} 0Z" fill="url(#podsh)" stroke="#4b7d22" stroke-width="2"/><path id="lidB" d="M${-h} 0 C${-h*.5} 6 ${h*.5} 6 ${h} 0 C${h*.7} 46 ${-h*.7} 46 ${-h} 0Z" fill="#6ea83a" stroke="#4b7d22" stroke-width="2"/></g>`};
+}
+async function cross(){
+  if(ui.busy||!S.holes[0]||!S.holes[1])return;
+  ui.busy=true;clearUndo();$('#go').disabled=true;
+  const [a,b]=S.holes,A=S.seeds[a],B=S.seeds[b];
+  const no=S.hv.length+1,n=5+Math.floor(Math.random()*5),kids=[];
+  for(let i=0;i<n;i++){const id='h'+no+'-'+(i+1);S.seeds[id]={id,g:norm(gam(A.g),gam(B.g)),gen:no};kids.push(id)}
+  A.used=B.used=true;S.hv.push({no,a,b,kids});S.holes=[null,null];save();
+  // 1 peas fall into the holes
+  await Promise.all([0,1].map(i=>anim($('#hp'+i),[{transform:'none',opacity:1},{transform:'translateY(70px) scale(.45)',opacity:0}],520,'ease-in')));
+  $('#hover').innerHTML='';
+  // 2 plants grow
+  const pl=[0,1].map(i=>$('#pl'+i));
+  pl.forEach(p=>{p.style.display='';p.style.opacity=1});
+  await Promise.all(pl.map(p=>{const st=p.querySelector('.stem'),L=st.getTotalLength();st.style.strokeDasharray=L;
+    const jobs=[anim(st,[{strokeDashoffset:L},{strokeDashoffset:0}],1100,'ease-out')];
+    p.querySelectorAll('.lf').forEach((lf,k)=>{const y=lf.style.transform.match(/translate\([^)]*\)/)[0];jobs.push(anim(lf,[{transform:y+' scale(0)'},{transform:y+' scale(1)'}],420,'cubic-bezier(.3,1.5,.5,1)',300+k*260))});
+    jobs.push(anim(p.querySelector('.fl'),[{transform:`translate(0px,-${PH}px) scale(0)`},{transform:`translate(0px,-${PH}px) scale(1)`}],420,'cubic-bezier(.3,1.6,.5,1)',1050));
+    return Promise.all(jobs)}));
+  await wait(200);
+  // 3 arc together until the flowers touch
+  await Promise.all(pl.map((p,i)=>anim(p,[{transform:`translate(${HX[i]}px,${HY}px) rotate(0deg)`},{transform:`translate(${HX[i]}px,${HY}px) rotate(${i?-TH:TH}deg)`}],900)));
+  const ty=HY-PH*Math.cos(TH*Math.PI/180);
+  const fx=$('#fx');fx.innerHTML=Array.from({length:12},(_,k)=>`<circle cx="450" cy="${ty}" r="4" fill="#f2d35b"/>`).join('');
+  fx.querySelectorAll('circle').forEach((c,k)=>{const a=k/12*Math.PI*2;anim(c,[{transform:'translate(0,0)',opacity:1},{transform:`translate(${Math.cos(a)*46}px,${Math.sin(a)*46}px)`,opacity:0}],700,'ease-out')});
+  await wait(350);
+  // 4 the pod emerges and grows
+  const pod=$('#pod'),pm=podMarkup(kids),sc=Math.min(1.55,620/(2*pm.h));
+  pod.innerHTML=pm.svg;pod.style.display='';
+  const grow=anim(pod,[{transform:`translate(450px,${ty}px) scale(.05)`,opacity:0},{transform:`translate(450px,${ty+20}px) scale(.35)`,opacity:1,offset:.3},{transform:`translate(450px,270px) scale(${sc})`,opacity:1}],1300,'cubic-bezier(.4,0,.2,1)');
+  // 5 plants return and fade
+  await wait(500);
+  await Promise.all(pl.map((p,i)=>anim(p,[{transform:`translate(${HX[i]}px,${HY}px) rotate(${i?-TH:TH}deg)`,opacity:1},{transform:`translate(${HX[i]}px,${HY}px) rotate(0deg)`,opacity:0}],900)).concat(grow));
+  fx.innerHTML='';
+  // 6 wait for a tap on the pod
+  const pin=$('#podIn');pod.style.cursor='pointer';pod.setAttribute('role','button');pod.setAttribute('tabindex','0');pod.setAttribute('aria-label','Open the pod');
+  const pulse=pin.animate([{transform:'scale(1)'},{transform:'scale(1.05)'}],{duration:800,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+  pod.focus({preventScroll:true});
+  await new Promise(r=>{const go=e=>{if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;pod.removeEventListener('click',go);pod.removeEventListener('keydown',go);r()};pod.addEventListener('click',go);pod.addEventListener('keydown',go)});
+  pulse.cancel();pod.style.cursor='';pod.removeAttribute('role');pod.removeAttribute('tabindex');
+  // 7 the pod opens
+  anim($('#lidT'),[{transform:'none',opacity:1},{transform:'translate(0px,-70px) rotate(-6deg)',opacity:0}],650,'ease-out');
+  anim($('#lidB'),[{transform:'none',opacity:1},{transform:'translate(0px,46px) rotate(3deg)',opacity:0}],650,'ease-out');
+  await Promise.all([...pod.querySelectorAll('.ps')].map((p,i)=>anim(p.firstElementChild,[{transform:'none'},{transform:'translateY(-14px) scale(1.12)'},{transform:'translateY(-6px) scale(1.06)'}],600,'ease-out',200+i*70)));
+  await wait(1300);
+  // 8 the peas fly to a new shelf
+  rShelves(no);$('#shelves').querySelector('.shelf').scrollIntoView({block:'nearest'});
+  const flights=[...pod.querySelectorAll('.ps')].map((p,i)=>{
+    const s=p.getBoundingClientRect(),dst=$('#shelves').querySelector(`[data-id="${p.dataset.id}"]`);if(!dst)return null;
+    const t=dst.querySelector('.pea').getBoundingClientRect();
+    const gh=document.createElement('div');gh.className='ghost';gh.style.width=gh.style.height=s.width+'px';gh.innerHTML=pea(S.seeds[p.dataset.id].g);document.body.appendChild(gh);
+    p.style.visibility='hidden';
+    const mx=(s.left+t.left)/2,my=Math.min(s.top,t.top)-80,k=t.width/s.width;
+    return gh.animate([{transform:`translate(${s.left}px,${s.top}px) scale(1)`},{transform:`translate(${mx}px,${my}px) scale(${(1+k)/2})`,offset:.5},{transform:`translate(${t.left-(s.width-t.width)/2}px,${t.top-(s.width-t.width)/2}px) scale(${k})`}],{duration:RM?1:850,delay:RM?0:i*90,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'}).finished.then(()=>{gh.remove();dst.classList.remove('incoming')});
+  });
+  anim(pod,[{opacity:1},{opacity:0}],700,'ease',300);
+  await Promise.all(flights);
+  // reset the garden
+  $('#scene').getAnimations({subtree:true}).forEach(x=>x.cancel());
+  pod.style.display='none';pod.innerHTML='';pl.forEach(p=>p.style.display='none');
+  ui.busy=false;render();
+}
+$('#go').addEventListener('click',cross);
+
+// ---------- reset with a short undo ----------
+function clearUndo(){ui.undo=null;clearTimeout(ui.ut);$('#reset').classList.remove('undo');$('#reset').setAttribute('aria-label','Start over')}
+$('#reset').addEventListener('click',()=>{
+  if(ui.busy)return;
+  if(ui.undo){S=ui.undo;clearUndo();save();render();return}
+  if(!S.hv.length&&!S.holes[0]&&!S.holes[1])return;
+  ui.undo=JSON.parse(JSON.stringify(S));S=S0();save();render();
+  const r=$('#reset');r.classList.add('undo');r.setAttribute('aria-label','Undo start over');
+  r.animate([{transform:'rotate(0)'},{transform:'rotate(-360deg)'}],{duration:RM?1:500,easing:'ease-out'});
+  ui.ut=setTimeout(clearUndo,5000);
+});
+
+function start(d){S=(d&&d.seeds)?d:(load()||S0());if(S.holes.some(id=>id&&!S.seeds[id]))S.holes=[null,null];render()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
